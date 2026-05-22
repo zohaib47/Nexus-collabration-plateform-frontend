@@ -1,58 +1,42 @@
 import React from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import { ChatConversation } from '../../types';
+import { ChatConversation, User } from '../../types';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
-import { findUserById } from '../../data/users';
 import { useAuth } from '../../context/AuthContext';
 
 interface ChatUserListProps {
   conversations: ChatConversation[];
+  onSelectPartner: (partner: User) => void; 
 }
 
-export const ChatUserList: React.FC<ChatUserListProps> = ({ conversations }) => {
-  const navigate = useNavigate();
-  const { userId: activeUserId } = useParams<{ userId: string }>();
+export const ChatUserList: React.FC<ChatUserListProps> = ({ conversations, onSelectPartner }) => {
   const { user: currentUser } = useAuth();
   
   if (!currentUser) return null;
-  
-  const handleSelectUser = (userId: string) => {
-    navigate(`/chat/${userId}`);
-  };
 
   return (
-    <div className="bg-white border-r border-gray-200 w-full md:w-64 overflow-y-auto">
-      <div className="py-4">
-        <h2 className="px-4 text-lg font-semibold text-gray-800 mb-4">Messages</h2>
-        
+    <div className="bg-white w-full overflow-y-auto">
+      <div className="py-2">
         <div className="space-y-1">
-          {conversations.length > 0 ? (
-            conversations.map(conversation => {
-              // Get the other participant (not the current user)
-              const otherParticipantId = conversation.participants.find(id => id !== currentUser.id);
-              if (!otherParticipantId) return null;
+        {Array.isArray(conversations) && conversations.length > 0 ? (
+    conversations.map(conversation => {
+
+              const otherUser = (conversation as any).otherUser as User; 
               
-              const otherUser = findUserById(otherParticipantId);
               if (!otherUser) return null;
               
               const lastMessage = conversation.lastMessage;
-              const isActive = activeUserId === otherParticipantId;
               
               return (
                 <div
                   key={conversation.id}
-                  className={`px-4 py-3 flex cursor-pointer transition-colors duration-200 ${
-                    isActive
-                      ? 'bg-primary-50 border-l-4 border-primary-600'
-                      : 'hover:bg-gray-50 border-l-4 border-transparent'
-                  }`}
-                  onClick={() => handleSelectUser(otherUser.id)}
+                  className="px-4 py-3 flex cursor-pointer transition-colors duration-200 hover:bg-blue-50 border-b border-gray-100"
+                  onClick={() => onSelectPartner(otherUser)} // Yahan se partner select hoga
                 >
                   <Avatar
                     src={otherUser.avatarUrl}
-                    alt={otherUser.name}
+                    alt={otherUser.fullName}
                     size="md"
                     status={otherUser.isOnline ? 'online' : 'offline'}
                     className="mr-3 flex-shrink-0"
@@ -60,20 +44,20 @@ export const ChatUserList: React.FC<ChatUserListProps> = ({ conversations }) => 
                   
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-baseline">
-                      <h3 className="text-sm font-medium text-gray-900 truncate">
-                        {otherUser.name}
+                      <h3 className="text-sm font-semibold text-gray-900 truncate">
+                        {otherUser.fullName}
                       </h3>
                       
                       {lastMessage && (
-                        <span className="text-xs text-gray-500">
-                          {formatDistanceToNow(new Date(lastMessage.timestamp), { addSuffix: false })}
+                        <span className="text-[10px] text-gray-500">
+                          {formatDistanceToNow(new Date(lastMessage.createdAt), { addSuffix: false })}
                         </span>
                       )}
                     </div>
                     
                     <div className="flex justify-between items-center mt-1">
                       {lastMessage && (
-                        <p className="text-xs text-gray-600 truncate">
+                        <p className="text-xs text-gray-600 truncate pr-2">
                           {lastMessage.senderId === currentUser.id ? 'You: ' : ''}
                           {lastMessage.content}
                         </p>
@@ -88,9 +72,9 @@ export const ChatUserList: React.FC<ChatUserListProps> = ({ conversations }) => 
               );
             })
           ) : (
-            <div className="px-4 py-8 text-center">
-              <p className="text-sm text-gray-500">No conversations yet</p>
-            </div>
+            <div className="px-4 py-8 text-center text-gray-500 text-sm">
+      No conversations found
+    </div>
           )}
         </div>
       </div>

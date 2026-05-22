@@ -4,6 +4,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'outline' | 'gh
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;

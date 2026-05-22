@@ -1,206 +1,237 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { User, CircleDollarSign, Building2, LogIn, AlertCircle } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { UserRole } from '../../types';
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Mail,
+  Lock,
+  Building2,
+  CircleDollarSign,
+  LogIn,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+} from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import { Button } from "../../components/ui/Button";
+import { UserRole } from "../../types";
+import toast from "react-hot-toast";
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('entrepreneur');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<UserRole>("entrepreneur");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Password progress calculation
+  const passwordProgress = Math.min((password.length / 8) * 100, 100);
+
   const { login } = useAuth();
   const navigate = useNavigate();
-  
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
-    
+
     try {
-      await login(email, password, role);
-      // Redirect based on user role
-      navigate(role === 'entrepreneur' ? '/dashboard/entrepreneur' : '/dashboard/investor');
-    } catch (err) {
-      setError((err as Error).message);
+      const response = await (login({ email, password, role }) as any);
+      if (!response || !response.user) return;
+
+      const actualRole = response.user.role;
+
+      if (actualRole !== role) {
+        const errorMsg = `Unauthorized: This account is registered as an ${actualRole}.`;
+        setError(errorMsg);
+        toast.error(errorMsg);
+        return;
+      }
+
+      toast.success(`Welcome back, ${response.user.fullName}!`);
+      navigate(
+        actualRole === "entrepreneur"
+          ? "/dashboard/entrepreneur"
+          : "/dashboard/investor",
+      );
+    } catch (err: any) {
+      const message =
+        err.response?.data?.message || "Invalid email or password";
+      setError(message);
+      toast.error(message);
+    } finally {
       setIsLoading(false);
     }
   };
-  
-  // For demo purposes, pre-filled credentials
-  const fillDemoCredentials = (userRole: UserRole) => {
-    if (userRole === 'entrepreneur') {
-      setEmail('sarah@techwave.io');
-      setPassword('password123');
-    } else {
-      setEmail('michael@vcinnovate.com');
-      setPassword('password123');
-    }
-    setRole(userRole);
-  };
-  
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="w-12 h-12 bg-primary-600 rounded-md flex items-center justify-center">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-white">
-              <path d="M20 7H4C2.89543 7 2 7.89543 2 9V19C2 20.1046 2.89543 21 4 21H20C21.1046 21 22 20.1046 22 19V9C22 7.89543 21.1046 7 20 7Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M16 21V5C16 3.89543 15.1046 3 14 3H10C8.89543 3 8 3.89543 8 5V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-        </div>
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          Sign in to Business Nexus
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Connect with investors and entrepreneurs
-        </p>
+    <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden font-sans">
+      {/* --- BACKGROUND WITH IMAGES --- */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-primary-900/40 backdrop-blur-[2px] z-10" />
+        <img
+          src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&q=80"
+          alt="Collaboration"
+          className="w-full h-full object-cover"
+        />
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          {error && (
-            <div className="mb-4 bg-error-50 border border-error-500 text-error-700 px-4 py-3 rounded-md flex items-start">
-              <AlertCircle size={18} className="mr-2 mt-0.5" />
-              <span>{error}</span>
+      {/* --- GLASS CONTAINER --- */}
+      <div className="relative z-20 w-full max-w-5xl mx-4 flex flex-col md:flex-row bg-white/10 backdrop-blur-xl border border-white/20 rounded-[2rem] shadow-2xl overflow-hidden">
+        {/* Left Side: Info/Branding */}
+        <div className="md:w-1/2 p-12 flex flex-col justify-center text-white bg-gradient-to-br from-primary-600/20 to-transparent">
+          <div className="mb-8">
+            <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-6 border border-white/30">
+              <LogIn size={32} className="text-white" />
             </div>
-          )}
-          
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                I am a
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  className={`py-3 px-4 border rounded-md flex items-center justify-center transition-colors ${
-                    role === 'entrepreneur'
-                      ? 'border-primary-500 bg-primary-50 text-primary-700'
-                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-                  onClick={() => setRole('entrepreneur')}
-                >
-                  <Building2 size={18} className="mr-2" />
-                  Entrepreneur
-                </button>
-                
-                <button
-                  type="button"
-                  className={`py-3 px-4 border rounded-md flex items-center justify-center transition-colors ${
-                    role === 'investor'
-                      ? 'border-primary-500 bg-primary-50 text-primary-700'
-                      : 'border-gray-300 text-gray-700 hover:bg-gray-50'
-                  }`}
-                  onClick={() => setRole('investor')}
-                >
-                  <CircleDollarSign size={18} className="mr-2" />
-                  Investor
-                </button>
-              </div>
-            </div>
-            
-            <Input
-              label="Email address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              fullWidth
-              startAdornment={<User size={18} />}
-            />
-            
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              fullWidth
-            />
-            
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
-                  Remember me
-                </label>
-              </div>
+            <h1 className="text-4xl font-black tracking-tight mb-4">
+              Business <span className="text-primary-400">Nexus</span>
+            </h1>
+            <p className="text-gray-200 text-lg leading-relaxed">
+              The ultimate bridge between visionary{" "}
+              <span className="font-bold text-white underline decoration-primary-400">
+                Entrepreneurs
+              </span>{" "}
+              and elite{" "}
+              <span className="font-bold text-white underline decoration-primary-400">
+                Investors
+              </span>
+              .
+            </p>
+          </div>
 
-              <div className="text-sm">
-                <a href="#" className="font-medium text-primary-600 hover:text-primary-500">
-                  Forgot your password?
-                </a>
-              </div>
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-sm bg-white/5 p-3 rounded-xl border border-white/10">
+              <CheckCircle2 size={18} className="text-primary-400" />
+              <span>Verified Global Investment Opportunities</span>
             </div>
-            
-            <Button
-              type="submit"
-              fullWidth
-              isLoading={isLoading}
-              leftIcon={<LogIn size={18} />}
-            >
-              Sign in
-            </Button>
-          </form>
-          
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Demo Accounts</span>
-              </div>
-            </div>
-            
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <Button
-                variant="outline"
-                onClick={() => fillDemoCredentials('entrepreneur')}
-                leftIcon={<Building2 size={16} />}
-              >
-                Entrepreneur Demo
-              </Button>
-              
-              <Button
-                variant="outline"
-                onClick={() => fillDemoCredentials('investor')}
-                leftIcon={<CircleDollarSign size={16} />}
-              >
-                Investor Demo
-              </Button>
+            <div className="flex items-center gap-3 text-sm bg-white/5 p-3 rounded-xl border border-white/10">
+              <CheckCircle2 size={18} className="text-primary-400" />
+              <span>Secure Pitch Deck Management</span>
             </div>
           </div>
-          
-          <div className="mt-6">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-300"></div>
-              </div>
-              <div className="relative flex justify-center text-sm">
-                <span className="px-2 bg-white text-gray-500">Or</span>
-              </div>
-            </div>
-            
-            <div className="mt-2 text-center">
-              <p className="text-sm text-gray-600">
-                Don't have an account?{' '}
-                <Link to="/register" className="font-medium text-primary-600 hover:text-primary-500">
-                  Sign up
-                </Link>
+        </div>
+
+        {/* Right Side: Form */}
+        <div className="md:w-1/2 bg-white/90 p-8 md:p-12">
+          <div className="max-w-sm mx-auto">
+            <div className="mb-8">
+              <h2 className="text-2xl font-bold text-gray-900">Sign In</h2>
+              <p className="text-gray-500 text-sm mt-1">
+                Access your professional dashboard
               </p>
             </div>
+
+            {error && (
+              <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-3 flex items-center text-red-700 animate-shake">
+                <AlertCircle size={18} className="mr-2 shrink-0" />
+                <p className="text-xs font-bold uppercase">{error}</p>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Role Toggle */}
+              <div className="flex bg-gray-100 p-1 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setRole("entrepreneur")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold transition-all ${role === "entrepreneur" ? "bg-white text-primary-600 shadow-sm" : "text-gray-500"}`}
+                >
+                  <Building2 size={14} /> Entrepreneur
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRole("investor")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-bold transition-all ${role === "investor" ? "bg-white text-primary-600 shadow-sm" : "text-gray-500"}`}
+                >
+                  <CircleDollarSign size={14} /> Investor
+                </button>
+              </div>
+
+              {/* Email Input */}
+              <div className="relative group">
+                <label className="text-xs font-bold text-gray-400 uppercase mb-1 block ml-1">
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-600 transition-colors"
+                    size={18}
+                  />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-600 outline-none transition-all text-sm"
+                    placeholder="zee@nexus.com"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Password Input with Smart Border */}
+              <div className="relative group">
+                <div className="flex justify-between items-center mb-1">
+                  <label className="text-xs font-bold text-gray-400 uppercase ml-1">
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-[10px] font-bold text-primary-600 hover:underline"
+                  >
+                    Forgot?
+                  </Link>{" "}
+                </div>
+                <div className="relative">
+                  <Lock
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-600 transition-colors"
+                    size={18}
+                  />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-10 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-600 outline-none transition-all text-sm"
+                    placeholder="••••••••"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-primary-600"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+
+                  {/* Smart Progress Border Bottom */}
+                  <div className="absolute bottom-0 left-0 h-[3px] bg-gray-200 w-full rounded-b-xl overflow-hidden">
+                    <div
+                      className="h-full bg-primary-600 transition-all duration-500 ease-out"
+                      style={{ width: `${passwordProgress}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                fullWidth
+                isLoading={isLoading}
+                className="py-3.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold shadow-lg shadow-primary-600/20 active:scale-[0.98] transition-all"
+              >
+                Access Dashboard
+              </Button>
+            </form>
+
+            <p className="mt-8 text-center text-gray-500 text-sm">
+              Don't have an account?{" "}
+              <Link
+                to="/register"
+                className="text-primary-600 font-bold hover:underline"
+              >
+                Register Now
+              </Link>
+            </p>
           </div>
         </div>
       </div>

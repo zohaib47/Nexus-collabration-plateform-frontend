@@ -1,194 +1,133 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { User, UserRole, AuthContextType } from '../types';
-import { users } from '../data/users';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { authService } from '../services/auth.service';
+import { User, AuthContextType, LoginCredentials, RegisterCredentials } from '../types';
 import toast from 'react-hot-toast';
 
-// Create Auth Context
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const USER_KEY = 'business_nexus_user';
 
-// Local storage keys
-const USER_STORAGE_KEY = 'business_nexus_user';
-const RESET_TOKEN_KEY = 'business_nexus_reset_token';
-
-// Auth Provider Component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // Check for stored user on initial load
+  // 1. Sync User State with LocalStorage (Pure Utility)
+  const syncUserState = useCallback((userData: User | null) => {
+    setUser(userData);
+    if (userData) {
+      localStorage.setItem(USER_KEY, JSON.stringify(userData));
+    } else {
+      localStorage.removeItem(USER_KEY);
+    }
+  }, []);
+
+  // 2. Load User on Mount
   useEffect(() => {
-    const storedUser = localStorage.getItem(USER_STORAGE_KEY);
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    const storedUser = localStorage.getItem(USER_KEY);
+    if (storedUser && storedUser !== "undefined") {
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch (e) {
+        console.error("Parsing error in AuthContext:", e);
+        localStorage.removeItem(USER_KEY); // FIX: Key configuration alignment
+        setUser(null);
+      }
+    } else {
+      setUser(null);
     }
     setIsLoading(false);
   }, []);
 
-  // Mock login function - in a real app, this would make an API call
-  const login = async (email: string, password: string, role: UserRole): Promise<void> => {
-    setIsLoading(true);
-    
+  // 3. FIX & IMPLEMENT: Real-time Profile State Updater for Navbar Sync
+  const updateProfile = async (userId: string, updates: Partial<User>) => {
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Find user with matching email and role
-      const foundUser = users.find(u => u.email === email && u.role === role);
-      
-      if (foundUser) {
-        setUser(foundUser);
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(foundUser));
-        toast.success('Successfully logged in!');
-      } else {
-        throw new Error('Invalid credentials or user not found');
-      }
+      setUser((prevUser) => {
+        if (!prevUser) return null;
+        const updatedUser = { ...prevUser, ...updates };
+        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+        return updatedUser;
+      });
     } catch (error) {
-      toast.error((error as Error).message);
+      console.error("Local context profile update error:", error);
+    }
+  };
+
+  // 4. Auth Functions Pipeline
+  const login = async (credentials: LoginCredentials) => {
+    setIsLoading(true);
+    try {
+      const response = await authService.login(credentials); 
+      if (response && response.user && response.access_token) {
+        localStorage.setItem('token', response.access_token); 
+        syncUserState(response.user);
+        return response;
+      }
+    } catch (error: any) {
+      syncUserState(null); 
       throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Mock register function - in a real app, this would make an API call
-  const register = async (name: string, email: string, password: string, role: UserRole): Promise<void> => {
+  const register = async (data: RegisterCredentials) => {
     setIsLoading(true);
-    
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Check if email already exists
-      if (users.some(u => u.email === email)) {
-        throw new Error('Email already in use');
-      }
-      
-      // Create new user
-      const newUser: User = {
-        id: `${role[0]}${users.length + 1}`,
-        name,
-        email,
-        role,
-        avatarUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
-        bio: '',
-        isOnline: true,
-        createdAt: new Date().toISOString()
-      };
-      
-      // Add user to mock data
-      users.push(newUser);
-      
-      setUser(newUser);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(newUser));
-      toast.success('Account created successfully!');
-    } catch (error) {
-      toast.error((error as Error).message);
-      throw error;
+      const { access_token, user: userData } = await authService.register(data);
+      localStorage.setItem('token', access_token);
+      syncUserState(userData);
+      toast.success('Account ban gaya aur login bhi ho gaya!');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Registration fail!');
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Mock forgot password function
-  const forgotPassword = async (email: string): Promise<void> => {
+  const logout = () => {
+    localStorage.removeItem('token');
+    syncUserState(null);
+    toast.success('Allah Hafiz! Logout ho gaya.');
+  };
+
+  const forgotPassword = async (email: string) => {
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Check if user exists
-      const user = users.find(u => u.email === email);
-      if (!user) {
-        throw new Error('No account found with this email');
-      }
-      
-      // Generate reset token (in a real app, this would be a secure token)
-      const resetToken = Math.random().toString(36).substring(2, 15);
-      localStorage.setItem(RESET_TOKEN_KEY, resetToken);
-      
-      // In a real app, this would send an email
-      toast.success('Password reset instructions sent to your email');
-    } catch (error) {
-      toast.error((error as Error).message);
-      throw error;
+      await authService.forgotPassword(email);
+      toast.success('Reset link sent to your email');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Error sending email');
     }
   };
 
-  // Mock reset password function
-  const resetPassword = async (token: string, newPassword: string): Promise<void> => {
+  const resetPassword = async (token: string, newPassword: string) => {
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Verify token
-      const storedToken = localStorage.getItem(RESET_TOKEN_KEY);
-      if (token !== storedToken) {
-        throw new Error('Invalid or expired reset token');
-      }
-      
-      // In a real app, this would update the user's password in the database
-      localStorage.removeItem(RESET_TOKEN_KEY);
-      toast.success('Password reset successfully');
-    } catch (error) {
-      toast.error((error as Error).message);
-      throw error;
+      // Backend hook framework setup if needed down the line
+      console.log("Resetting with:", token, newPassword);
+    } catch (error: any) {
+      toast.error('Password reset operational workflow failed');
     }
   };
 
-  // Logout function
-  const logout = (): void => {
-    setUser(null);
-    localStorage.removeItem(USER_STORAGE_KEY);
-    toast.success('Logged out successfully');
-  };
-
-  // Update user profile
-  const updateProfile = async (userId: string, updates: Partial<User>): Promise<void> => {
-    try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Update user in mock data
-      const userIndex = users.findIndex(u => u.id === userId);
-      if (userIndex === -1) {
-        throw new Error('User not found');
-      }
-      
-      const updatedUser = { ...users[userIndex], ...updates };
-      users[userIndex] = updatedUser;
-      
-      // Update current user if it's the same user
-      if (user?.id === userId) {
-        setUser(updatedUser);
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
-      }
-      
-      toast.success('Profile updated successfully');
-    } catch (error) {
-      toast.error((error as Error).message);
-      throw error;
-    }
-  };
-
-  const value = {
-    user,
-    login,
-    register,
-    logout,
-    forgotPassword,
-    resetPassword,
-    updateProfile,
-    isAuthenticated: !!user,
-    isLoading
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider 
+      value={{ 
+        user, 
+        login, 
+        register, 
+        logout, 
+        forgotPassword, 
+        resetPassword,  
+        updateProfile,  
+        isAuthenticated: !!user, 
+        isLoading 
+      }}    
+    >
+      {!isLoading && children}
+    </AuthContext.Provider>
+  );
 };
 
-// Custom hook for using auth context
-export const useAuth = (): AuthContextType => {
+export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 };

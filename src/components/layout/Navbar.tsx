@@ -1,15 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Menu, X, Bell, MessageCircle, User, LogOut, Building2, CircleDollarSign } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
+import apiClient from '../../services/api';
 
 export const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  
+
+  // 🔥 FIXED 1: Dynamic state for avatar to trigger immediate re-renders
+  const [avatarSrc, setAvatarSrc] = useState<string | undefined>(undefined);
+
+  // Helper logic to parse image path safely
+  const resolveAvatarPath = (activeUser: any) => {
+    if (!activeUser?.avatarUrl) return undefined;
+
+    // Agar already full URL hai (jaise Cloudinary ka link)
+    if (activeUser.avatarUrl.startsWith('http')) return activeUser.avatarUrl;
+
+    // Base URL construct karo agar local uploads folder ka path ho
+    const baseUrl = apiClient.defaults.baseURL?.replace(/\/api\/?$/, '') || '';
+    const cleanPath = activeUser.avatarUrl.startsWith('/') ? activeUser.avatarUrl : `/${activeUser.avatarUrl}`;
+    
+    return `${baseUrl}${cleanPath}`;
+  };
+
+  // 🔥 FIXED 2: Real-time Listener setup jo localStorage update hotay hi dynamic catch karega
+  useEffect(() => {
+    const updateNavbarAvatar = () => {
+      try {
+        const storedUser = localStorage.getItem('business_nexus_user');
+        const activeUser = storedUser ? JSON.parse(storedUser) : user;
+        setAvatarSrc(resolveAvatarPath(activeUser));
+      } catch (e) {
+        setAvatarSrc(user?.avatarUrl);
+      }
+    };
+
+    // Initial load par setup karein
+    updateNavbarAvatar();
+
+    // Custom window event listen karein jo profile update hotay hi execute ho
+    window.addEventListener('profile_storage_updated', updateNavbarAvatar);
+    
+    // Standard storage listener fallback dusray tabs ke liye
+    window.addEventListener('storage', updateNavbarAvatar);
+
+    return () => {
+      window.removeEventListener('profile_storage_updated', updateNavbarAvatar);
+      window.removeEventListener('storage', updateNavbarAvatar);
+    };
+  }, [user]);
+
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
   };
@@ -18,13 +63,11 @@ export const Navbar: React.FC = () => {
     logout();
     navigate('/login');
   };
-  
-  // User dashboard route based on role
+
   const dashboardRoute = user?.role === 'entrepreneur' 
     ? '/dashboard/entrepreneur' 
     : '/dashboard/investor';
   
-  // User profile route based on role and ID
   const profileRoute = user 
     ? `/profile/${user.role}/${user.id}` 
     : '/login';
@@ -43,7 +86,7 @@ export const Navbar: React.FC = () => {
     {
       icon: <Bell size={18} />,
       text: 'Notifications',
-      path: user ? '/notifications' : '/login',
+      path: user ? '/messages' : '/login', // Fallback to safe zone
     },
     {
       icon: <User size={18} />,
@@ -51,12 +94,13 @@ export const Navbar: React.FC = () => {
       path: profileRoute,
     }
   ];
-  
+
   return (
     <nav className="bg-white shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
-          {/* Logo and brand */}
+          
+          {/* Logo */}
           <div className="flex-shrink-0 flex items-center">
             <Link to="/" className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-primary-600 rounded-md flex items-center justify-center">
@@ -69,7 +113,7 @@ export const Navbar: React.FC = () => {
             </Link>
           </div>
           
-          {/* Desktop navigation */}
+          {/* Desktop Links */}
           <div className="hidden md:flex md:items-center md:ml-6">
             {user ? (
               <div className="flex items-center space-x-4">
@@ -93,13 +137,14 @@ export const Navbar: React.FC = () => {
                 </Button>
                 
                 <Link to={profileRoute} className="flex items-center space-x-2 ml-2">
+                  {/* 🔥 UPDATED: Ab yeh avatarSrc dynamic state use kar raha hai */}
                   <Avatar
-                    src={user.avatarUrl}
-                    alt={user.name}
+                    src={avatarSrc}
+                    alt={user.fullName || 'User'}
                     size="sm"
-                    status={user.isOnline ? 'online' : 'offline'}
+                    status="online"
                   />
-                  <span className="text-sm font-medium text-gray-700">{user.name}</span>
+                  <span className="text-sm font-medium text-gray-700">{user.fullName}</span>
                 </Link>
               </div>
             ) : (
@@ -114,37 +159,34 @@ export const Navbar: React.FC = () => {
             )}
           </div>
           
-          {/* Mobile menu button */}
+          {/* Mobile Button */}
           <div className="md:hidden flex items-center">
             <button
               onClick={toggleMenu}
               className="inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-primary-600 hover:bg-gray-50 focus:outline-none"
             >
-              {isMenuOpen ? (
-                <X className="block h-6 w-6" />
-              ) : (
-                <Menu className="block h-6 w-6" />
-              )}
+              {isMenuOpen ? <X className="block h-6 w-6" /> : <Menu className="block h-6 w-6" />}
             </button>
           </div>
         </div>
       </div>
       
-      {/* Mobile menu */}
+      {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="md:hidden bg-white border-b border-gray-200 animate-fade-in">
+        <div className="md:hidden bg-white border-b border-gray-200">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
             {user ? (
               <>
                 <div className="flex items-center space-x-3 px-3 py-2">
+                  {/* 🔥 UPDATED FOR MOBILE TOO */}
                   <Avatar
-                    src={user.avatarUrl}
-                    alt={user.name}
+                    src={avatarSrc}
+                    alt={user.fullName || 'User'}
                     size="sm"
-                    status={user.isOnline ? 'online' : 'offline'}
+                    status="online"
                   />
                   <div>
-                    <p className="text-sm font-medium text-gray-800">{user.name}</p>
+                    <p className="text-sm font-medium text-gray-800">{user.fullName}</p>
                     <p className="text-xs text-gray-500 capitalize">{user.role}</p>
                   </div>
                 </div>
@@ -176,18 +218,10 @@ export const Navbar: React.FC = () => {
               </>
             ) : (
               <div className="flex flex-col space-y-2 px-3 py-2">
-                <Link 
-                  to="/login" 
-                  className="w-full"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link to="/login" className="w-full" onClick={() => setIsMenuOpen(false)}>
                   <Button variant="outline" fullWidth>Log in</Button>
                 </Link>
-                <Link 
-                  to="/register" 
-                  className="w-full"
-                  onClick={() => setIsMenuOpen(false)}
-                >
+                <Link to="/register" className="w-full" onClick={() => setIsMenuOpen(false)}>
                   <Button fullWidth>Sign up</Button>
                 </Link>
               </div>

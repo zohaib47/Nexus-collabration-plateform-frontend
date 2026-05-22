@@ -18,13 +18,20 @@ export const InvestorCard: React.FC<InvestorCardProps> = ({
 }) => {
   const navigate = useNavigate();
   
+  // Safely get ID for keys and navigation
+  const investorId = investor?.id || (investor as any)?._id;
+  
   const handleViewProfile = () => {
-    navigate(`/profile/investor/${investor.id}`);
+    if (investorId) {
+      navigate(`/profile/investor/${investorId}`);
+    }
   };
   
   const handleMessage = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click
-    navigate(`/chat/${investor.id}`);
+    if (investorId) {
+      navigate(`/chat/${investorId}`);
+    }
   };
   
   return (
@@ -36,21 +43,28 @@ export const InvestorCard: React.FC<InvestorCardProps> = ({
       <CardBody className="flex flex-col">
         <div className="flex items-start">
           <Avatar
-            src={investor.avatarUrl}
-            alt={investor.name}
+            src={investor?.avatarUrl}
+            alt={investor?.fullName || 'Investor'}
             size="lg"
-            status={investor.isOnline ? 'online' : 'offline'}
+            status={investor?.isOnline ? 'online' : 'offline'}
             className="mr-4"
           />
           
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">{investor.name}</h3>
-            <p className="text-sm text-gray-500 mb-2">Investor • {investor.totalInvestments} investments</p>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">
+              {investor?.fullName || 'Anonymous Investor'}
+            </h3>
+            <p className="text-sm text-gray-500 mb-2">
+              Investor • {investor?.totalInvestments || 0} investments
+            </p>
             
             <div className="flex flex-wrap gap-2 mb-3">
-              {investor.investmentStage.map((stage, index) => (
-                <Badge key={index} variant="secondary" size="sm">{stage}</Badge>
-              ))}
+              {/* FIX: Added Optional Chaining and Fallback Array */}
+              {investor?.investmentStage?.map((stage, index) => (
+                <Badge key={`${investorId}-stage-${index}`} variant="secondary" size="sm">
+                  {stage}
+                </Badge>
+              )) || <span className="text-xs text-gray-400">No stage specified</span>}
             </div>
           </div>
         </div>
@@ -58,20 +72,27 @@ export const InvestorCard: React.FC<InvestorCardProps> = ({
         <div className="mt-3">
           <h4 className="text-sm font-medium text-gray-900 mb-1">Investment Interests</h4>
           <div className="flex flex-wrap gap-2">
-            {investor.investmentInterests.map((interest, index) => (
-              <Badge key={index} variant="primary" size="sm">{interest}</Badge>
-            ))}
+            {/* FIX: Added Optional Chaining and Fallback Array */}
+            {investor?.investmentInterests?.map((interest, index) => (
+              <Badge key={`${investorId}-interest-${index}`} variant="primary" size="sm">
+                {interest}
+              </Badge>
+            )) || <span className="text-xs text-gray-400">No interests listed</span>}
           </div>
         </div>
         
         <div className="mt-4">
-          <p className="text-sm text-gray-600 line-clamp-2">{investor.bio}</p>
+          <p className="text-sm text-gray-600 line-clamp-2">
+            {investor?.bio || 'No biography available.'}
+          </p>
         </div>
         
         <div className="mt-3 flex justify-between items-center">
           <div>
             <span className="text-xs text-gray-500">Investment Range</span>
-            <p className="text-sm font-medium text-gray-900">{investor.minimumInvestment} - {investor.maximumInvestment}</p>
+            <p className="text-sm font-medium text-gray-900">
+              {investor?.minimumInvestment || '$0'} - {investor?.maximumInvestment || 'N/A'}
+            </p>
           </div>
         </div>
       </CardBody>

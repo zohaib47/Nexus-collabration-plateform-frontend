@@ -66,14 +66,14 @@ export const CollaborationRequestCard: React.FC<CollaborationRequestCardProps> =
           <div className="flex items-start">
             <Avatar
               src={investor.avatarUrl}
-              alt={investor.name}
+              alt={investor.fullName}
               size="md"
               status={investor.isOnline ? 'online' : 'offline'}
               className="mr-3"
             />
             
             <div>
-              <h3 className="text-md font-semibold text-gray-900">{investor.name}</h3>
+              <h3 className="text-md font-semibold text-gray-900">{investor.fullName}</h3>
               <p className="text-sm text-gray-500">
                 {formatDistanceToNow(new Date(request.createdAt), { addSuffix: true })}
               </p>

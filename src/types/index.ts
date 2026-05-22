@@ -2,13 +2,17 @@ export type UserRole = 'entrepreneur' | 'investor';
 
 export interface User {
   id: string;
-  name: string;
+  _id: string; 
+  fullName: string;
   email: string;
   role: UserRole;
   avatarUrl: string;
   bio: string;
   isOnline?: boolean;
   createdAt: string;
+
+
+  
 }
 
 export interface Entrepreneur extends User {
@@ -20,6 +24,26 @@ export interface Entrepreneur extends User {
   location: string;
   foundedYear: number;
   teamSize: number;
+   id: string;
+  _id: string;
+  entrepreneurId?: string |User;
+  fullName: string;
+  email: string;
+  bio: string;
+  avatarUrl: string;
+  valuation: string;
+  problemStatement: string;
+  solution: string;
+  marketOpportunity: string;
+  competitiveAdvantage: string;
+  isOnline: boolean;
+
+}
+export interface DashboardStats {
+  upcomingMeetings: number;
+  profileViews: number;
+  totalPendingRequests?: number;
+  totalConnections?: number;
 }
 
 export interface Investor extends User {
@@ -34,11 +58,13 @@ export interface Investor extends User {
 
 export interface Message {
   id: string;
+  _id: string;
   senderId: string;
   receiverId: string;
   content: string;
-  timestamp: string;
   isRead: boolean;
+  createdAt: Date | string;
+  
 }
 
 export interface ChatConversation {
@@ -68,14 +94,75 @@ export interface Document {
   ownerId: string;
 }
 
+// Naye types jo login/register ke liye chahiye
+export interface LoginCredentials {
+  email: string;
+  password: string; 
+  role: UserRole;
+}
+
+export interface RegisterCredentials extends LoginCredentials {
+  fullName: string;
+}
+
 export interface AuthContextType {
   user: User | null;
-  login: (email: string, password: string, role: UserRole) => Promise<void>;
-  register: (name: string, email: string, password: string, role: UserRole) => Promise<void>;
+  // Arguments ko objects mein tabdeel kar diya
+  login: (credentials: LoginCredentials) => Promise<any>;
+  // login: any; 
+  register: (credentials: RegisterCredentials) => Promise<void>;
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
   updateProfile: (userId: string, updates: Partial<User>) => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
+}
+
+export interface AuthResponse {
+  user: {
+    fullName: string;
+    role: 'entrepreneur' | 'investor';
+    email: string;
+    id?: string;
+  };
+  access_token: string;
+}
+
+export interface StartupPitch {
+  entrepreneurId: string;
+  startupName: string;
+  industry: string;
+  pitchTitle: string;
+  pitchSummary: string;
+  problemSolved: string;
+  solution: string;
+  fundingGoal: number;
+  equityOffered: number;
+  website?: string;
+  status: 'draft' | 'published';
+}
+
+// export interface Entrepreneur {
+//   id: string;
+//   _id?: string;
+//   fullName: string;
+//   email?: string;
+//   bio?: string;
+//   avatarUrl?: string;
+//   valuation?: string;
+//   problemStatement?: string;
+//   solution?: string;
+//   marketOpportunity?: string;
+//   competitiveAdvantage?: string;
+//   isOnline?: boolean;
+// }
+
+// Global user profile state representation
+export interface AuthUser {
+  id: string;
+  _id?: string;
+  fullName: string;
+  email: string;
+  role: 'entrepreneur' | 'investor';
 }

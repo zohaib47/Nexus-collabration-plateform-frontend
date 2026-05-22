@@ -29,7 +29,6 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ to, icon, text }) => {
     </NavLink>
   );
 };
-
 export const Sidebar: React.FC = () => {
   const { user } = useAuth();
   
@@ -38,8 +37,16 @@ export const Sidebar: React.FC = () => {
   // Define sidebar items based on user role
   const entrepreneurItems = [
     { to: '/dashboard/entrepreneur', icon: <Home size={20} />, text: 'Dashboard' },
-    { to: '/profile/entrepreneur/' + user.id, icon: <Building2 size={20} />, text: 'My Startup' },
-    { to: '/investors', icon: <CircleDollarSign size={20} />, text: 'Find Investors' },
+    
+    // Yahan humne simply object add kiya hai kyunki niche 'sidebarItems' 
+    // pehle hi role check kar raha hai
+    { 
+      to: `/profile/entrepreneurs/${user.id}`, 
+      icon: <Building2 size={20} />, 
+      text: 'My Startup' 
+    },
+
+    { to: '/find-investors', icon: <CircleDollarSign size={20} />, text: 'Find Investors' },
     { to: '/messages', icon: <MessageCircle size={20} />, text: 'Messages' },
     { to: '/notifications', icon: <Bell size={20} />, text: 'Notifications' },
     { to: '/documents', icon: <FileText size={20} />, text: 'Documents' },
@@ -47,13 +54,14 @@ export const Sidebar: React.FC = () => {
   
   const investorItems = [
     { to: '/dashboard/investor', icon: <Home size={20} />, text: 'Dashboard' },
-    { to: '/profile/investor/' + user.id, icon: <CircleDollarSign size={20} />, text: 'My Portfolio' },
+    { to: `/profile/investor/${user.id}`, icon: <CircleDollarSign size={20} />, text: 'My Portfolio' },
     { to: '/entrepreneurs', icon: <Users size={20} />, text: 'Find Startups' },
     { to: '/messages', icon: <MessageCircle size={20} />, text: 'Messages' },
     { to: '/notifications', icon: <Bell size={20} />, text: 'Notifications' },
     { to: '/deals', icon: <FileText size={20} />, text: 'Deals' },
   ];
   
+  // Role based selection yahan handle ho rahi hai
   const sidebarItems = user.role === 'entrepreneur' ? entrepreneurItems : investorItems;
   
   // Common items at the bottom
@@ -61,9 +69,10 @@ export const Sidebar: React.FC = () => {
     { to: '/settings', icon: <Settings size={20} />, text: 'Settings' },
     { to: '/help', icon: <HelpCircle size={20} />, text: 'Help & Support' },
   ];
-  
+
   return (
     <div className="w-64 bg-white h-full border-r border-gray-200 hidden md:block">
+      {/* ... baqi ka return code waisa hi rahe ga ... */}
       <div className="h-full flex flex-col">
         <div className="flex-1 py-4 overflow-y-auto">
           <div className="px-3 space-y-1">
@@ -77,6 +86,7 @@ export const Sidebar: React.FC = () => {
             ))}
           </div>
           
+          {/* Settings Section */}
           <div className="mt-8 px-3">
             <h3 className="px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
               Settings
@@ -94,6 +104,7 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
         
+        {/* Support Box */}
         <div className="p-4 border-t border-gray-200">
           <div className="bg-gray-50 rounded-md p-3">
             <p className="text-xs text-gray-600">Need assistance?</p>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Rocket, DollarSign, Target, Send, FileText, Plus, Trash2, Video, Users, Milestone } from 'lucide-react';
+import { Rocket, DollarSign, Target, Send, FileText, Plus, Trash2, Video, Users, Milestone, MapPin } from 'lucide-react';
 // import { Input } from '../../components/ui/Input';
 import { Card, CardBody } from '../../components/ui/Card';
 import { useAuth } from '../../context/AuthContext';
@@ -22,7 +22,8 @@ export const StartupSubmissionPage: React.FC = () => {
     equityOffered: '',
     videoLink: '',
     milestones: [''],
-    teamSize: ''
+    teamSize: '',
+    location: ''
   });
 
   const isFormValid = formData.startupName && formData.industry && formData.pitchTitle && formData.problemSolved && formData.solution && formData.fundingGoal && formData.equityOffered;
@@ -46,8 +47,7 @@ const handleSubmit = async (e: React.FormEvent, status: 'draft' | 'published') =
 
   setLoading(true);
   try {
-    // Payload mein sirf form ka data bhejein
-    // Backend khud hi user ki ID token se nikal lega (Security ke liye ye behtar hai)
+   
     const payload = { 
       ...formData, 
       status, 
@@ -84,40 +84,68 @@ const handleSubmit = async (e: React.FormEvent, status: 'draft' | 'published') =
 
           <form className="space-y-6 pb-20">
             {/* Section 1: Basic Info */}
-            <Card className="border border-gray-200 shadow-sm rounded-xl">
-              <CardBody className="p-6 space-y-4">
-                <div className="flex items-center gap-2 mb-2 text-blue-600">
-                  <Rocket size={18} />
-                  <h2 className="text-sm font-bold uppercase tracking-wider">Identity</h2>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-gray-600">Startup Name *</label>
-                    <input 
-                      className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
-                      placeholder="Nexus AI" 
-                      value={formData.startupName}
-                      onChange={(e) => setFormData({...formData, startupName: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-gray-600">Industry *</label>
-                    <select 
-                      className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
-                      value={formData.industry}
-                      onChange={(e) => setFormData({...formData, industry: e.target.value})}
-                    >
-                      <option value="">Select...</option>
-                      <option value="fintech">FinTech</option>
-                      <option value="saas">SaaS</option>
-                      <option value="ai">AI / ML</option>
-                      <option value="solar">Solar Energy</option>
-                    </select>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
+            {/* Updated Section 1: Basic Info with Team & Location */}
+<Card className="border border-gray-200 shadow-sm rounded-xl">
+  <CardBody className="p-6 space-y-4">
+    <div className="flex items-center gap-2 mb-2 text-blue-600">
+      <Rocket size={18} />
+      <h2 className="text-sm font-bold uppercase tracking-wider">Identity</h2>
+    </div>
+    
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="space-y-1">
+        <label className="text-xs font-semibold text-gray-600">Startup Name *</label>
+        <input 
+          className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
+          placeholder="Nexus AI" 
+          value={formData.startupName}
+          onChange={(e) => setFormData({...formData, startupName: e.target.value})}
+        />
+      </div>
+      <div className="space-y-1">
+        <label className="text-xs font-semibold text-gray-600">Industry *</label>
+        <select 
+          className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
+          value={formData.industry}
+          onChange={(e) => setFormData({...formData, industry: e.target.value})}
+        >
+          <option value="">Select...</option>
+          <option value="fintech">FinTech</option>
+          <option value="saas">SaaS</option>
+          <option value="ai">AI / ML</option>
+          <option value="solar">Solar Energy</option>
+        </select>
+      </div>
+
+      {/* Nayi Fields: Team Size aur Location */}
+      <div className="space-y-1">
+        <label className="text-xs font-semibold text-gray-600">Team Size *</label>
+        <div className="flex items-center gap-2">
+           <Users size={16} className="text-gray-400" />
+           <input 
+            type="number"
+            className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
+            placeholder="e.g. 5" 
+            value={formData.teamSize}
+            onChange={(e) => setFormData({...formData, teamSize: e.target.value})}
+          />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <label className="text-xs font-semibold text-gray-600">Location (City, Country) *</label>
+        <div className="flex items-center gap-2">
+           <MapPin size={16} className="text-gray-400" />
+           <input 
+            className={`w-full p-2 text-sm bg-white border rounded-md ${focusInputStyle}`}
+            placeholder="e.g. Lahore, Pakistan" 
+            value={formData.location || ''} 
+            onChange={(e) => setFormData({...formData, location: e.target.value})}
+          />
+        </div>
+      </div>
+    </div>
+  </CardBody>
+</Card>
 
             {/* Section 2: Deep Dive (TextArea with Focus Style) */}
             <Card className="border border-gray-200 shadow-sm rounded-xl">

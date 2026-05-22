@@ -18,7 +18,7 @@ export const InvestorsPage: React.FC = () => {
   // Filter investors based on search and filters
   const filteredInvestors = investors.filter(investor => {
     const matchesSearch = searchQuery === '' || 
-      investor.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      investor.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       investor.bio.toLowerCase().includes(searchQuery.toLowerCase()) ||
       investor.investmentInterests.some(interest => 
         interest.toLowerCase().includes(searchQuery.toLowerCase())
@@ -88,13 +88,13 @@ export const InvestorsPage: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   {allInterests.map(interest => (
                     <Badge
-                      key={interest}
-                      variant={selectedInterests.includes(interest) ? 'primary' : 'gray'}
-                      className="cursor-pointer"
-                      onClick={() => toggleInterest(interest)}
-                    >
-                      {interest}
-                    </Badge>
+  key={interest}
+  variant={selectedInterests.includes(interest) ? 'primary' : 'gray'}
+  className="cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95"
+  onClick={() => toggleInterest(interest)}
+>
+  {interest}
+</Badge>
                   ))}
                 </div>
               </div>

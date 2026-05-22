@@ -8,19 +8,30 @@ interface AuthResponse {
 }
 
 export const authService = {
-  // Login ka return type Promise<AuthResponse> hai
+  
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     const response = await apiClient.post('/auth/login', credentials);
     return response.data; 
   },
 
-  // Register ka return type bhi Promise<AuthResponse> hai
   async register(data: RegisterCredentials): Promise<AuthResponse> {
     const response = await apiClient.post('/auth/register', data);
     return response.data;
   },
 
-  // Forgot Password sirf ek message ya status bhejta hai
+getMe: async () => {
+    const response = await apiClient.get('/auth/me');
+    return response.data;
+  },
+
+  resetPassword: async (token: string, newPassword: string) => {
+    const response = await apiClient.post('/auth/reset-password', {
+      token,
+      newPassword,
+    });
+    return response.data;
+  },
+
   async forgotPassword(email: string): Promise<{ message: string }> {
     const response = await apiClient.post('/auth/forgot-password', { email });
     return response.data;

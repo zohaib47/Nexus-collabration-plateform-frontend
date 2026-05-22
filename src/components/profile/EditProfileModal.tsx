@@ -179,7 +179,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   };
 
   const handleSave = async () => {
-    // 🔥 Safety Check: Agar ID abhi bhi gayab ho to request bhejney se pehle hi roko
+    // 🔥 Safety Check
     const targetId = formData.id || user?.id || user?._id;
     if (!targetId) {
       toast.error("User ID is missing. Cannot perform update.");
@@ -189,66 +189,67 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     setLoading(true);
 
     try {
-      // 1. Clean JSON Payload build karein
-      const finalPayload: any = { 
-        fullName: formData.fullName,
-        bio: formData.bio,
-        location: formData.location,
-        avatarUrl: formData.avatarUrl, 
-      };
+      // 1. FormData banayein (JSON ki jagah)
+      const payload = new FormData();
+
+      // 2. Text fields append karein (sirf wo jo khaali nahi hain)
+      if (formData.fullName) payload.append('fullName', formData.fullName);
+      if (formData.bio) payload.append('bio', formData.bio);
+      if (formData.location) payload.append('location', formData.location);
 
       if (!isInvestor) {
-        // Entrepreneur fields
-        finalPayload.startupName = formData.startupName;
-        finalPayload.industry = formData.industry;
-        finalPayload.foundedYear = formData.foundedYear.trim() !== '' ? parseInt(formData.foundedYear) : null;
-        finalPayload.teamSize = formData.teamSize.trim() !== '' ? parseInt(formData.teamSize) : null;
-        finalPayload.fundingNeeded = formData.fundingNeeded;
-        finalPayload.valuation = formData.valuation;
-        finalPayload.problemStatement = formData.problemStatement;
-        finalPayload.solution = formData.solution;
-        finalPayload.marketOpportunity = formData.marketOpportunity;
-        finalPayload.competitiveAdvantage = formData.competitiveAdvantage;
+        if (formData.startupName) payload.append('startupName', formData.startupName);
+        if (formData.industry) payload.append('industry', formData.industry);
+        if (formData.foundedYear) payload.append('foundedYear', formData.foundedYear.toString());
+        if (formData.teamSize) payload.append('teamSize', formData.teamSize.toString());
+        if (formData.fundingNeeded) payload.append('fundingNeeded', formData.fundingNeeded);
+        if (formData.valuation) payload.append('valuation', formData.valuation);
+        if (formData.problemStatement) payload.append('problemStatement', formData.problemStatement);
+        if (formData.solution) payload.append('solution', formData.solution);
+        if (formData.marketOpportunity) payload.append('marketOpportunity', formData.marketOpportunity);
+        if (formData.competitiveAdvantage) payload.append('competitiveAdvantage', formData.competitiveAdvantage);
       } else {
-        // Investor fields - Safe check to prevent NaN crash
-        finalPayload.totalInvestments = formData.totalInvestments && formData.totalInvestments.trim() !== '' ? parseInt(formData.totalInvestments) : null;
-        finalPayload.investmentBackground = formData.investmentBackground;
-        finalPayload.companiesWorkedWith = formData.companiesWorkedWith && formData.companiesWorkedWith.trim() !== '' ? parseInt(formData.companiesWorkedWith) : null;
+        if (formData.totalInvestments) payload.append('totalInvestments', formData.totalInvestments.toString());
+        if (formData.investmentBackground) payload.append('investmentBackground', formData.investmentBackground);
+        if (formData.companiesWorkedWith) payload.append('companiesWorkedWith', formData.companiesWorkedWith.toString());
       }
 
-      // Khaali string ya null fields ko payload se saaf karein taake validation fail na ho
-      Object.keys(finalPayload).forEach(key => {
-        if (finalPayload[key] === '' || finalPayload[key] === null || Number.isNaN(finalPayload[key])) {
-          delete finalPayload[key];
-        }
-      });
+      // 3. 🔥 MAIN FIX: Sirf actual FILE bhejein, Blob string nahi!
+      if (selectedFile) {
+        payload.append('avatar', selectedFile); 
+      }
 
-      // 2. NestJS Profile API Call (Using dynamic targetId variable)
-      const response = await apiClient.patch(`/users/profile/${targetId}`, finalPayload);
-      const updatedData = response.data?.user || response.data?.data || response.data || finalPayload;
+      // 4. API Call with multipart/form-data headers
+      const response = await apiClient.patch(`/users/profile/${targetId}`, payload, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
       
-      // 3. Sync Local Storage
+      const updatedData = response.data?.user || response.data?.data || response.data;
+      
+      // 5. Sync Local Storage
       const storedUserRaw = localStorage.getItem('business_nexus_user');
       const currentUser = storedUserRaw ? JSON.parse(storedUserRaw) : {};
       const updatedUserForStorage = { ...currentUser, ...updatedData };
       localStorage.setItem('business_nexus_user', JSON.stringify(updatedUserForStorage));
 
-      // 4. Update Auth Context
+      // 6. Update Auth Context
       if (updateProfile) {
         updateProfile(targetId, {
           fullName: updatedData.fullName || formData.fullName,
-          avatarUrl: updatedData.avatarUrl || formData.avatarUrl,
+          avatarUrl: updatedData.avatarUrl, // Ab backend se Cloudinary ka link aayega
         });
       }
 
-      // 5. Parent UI Update Callback
+      // 7. Parent UI Update Callback
       onUpdate({
         ...updatedData,
         id: targetId,
         _id: targetId 
       });
 
-      toast.success("Profile updated successfully!");
+      toast.success("Profile updated successfully on Cloudinary!");
       onClose();
     } catch (e: any) {
       console.error("Save error details:", e);
@@ -257,7 +258,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       setLoading(false);
     }
   };
-
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm overflow-y-auto">
       {/* --- CROP OVERLAY --- */}

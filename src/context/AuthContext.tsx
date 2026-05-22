@@ -10,7 +10,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // 1. Sync User State with LocalStorage (Pure Utility)
+  // 1. Sync User State
   const syncUserState = useCallback((userData: User | null) => {
     setUser(userData);
     if (userData) {
@@ -20,49 +20,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // 2. Load User on Mount
+  // 2. Refresh User from Server (To keep Avatar/Profile updated)
+  const refreshUser = useCallback(async () => {
+    try {
+      const freshUser = await authService.getMe();
+      if (freshUser) {
+        syncUserState(freshUser);
+      }
+    } catch (error) {
+      console.error("Session refresh failed, logging out...");
+      logout();
+    }
+  }, [syncUserState]);
+
+  // 3. Load User on Mount
   useEffect(() => {
     const storedUser = localStorage.getItem(USER_KEY);
-    if (storedUser && storedUser !== "undefined") {
+    const token = localStorage.getItem('token');
+
+    if (storedUser && token) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
+        refreshUser(); // Server se fresh data fetch karein
       } catch (e) {
-        console.error("Parsing error in AuthContext:", e);
-        localStorage.removeItem(USER_KEY); // FIX: Key configuration alignment
+        localStorage.removeItem(USER_KEY);
         setUser(null);
       }
-    } else {
-      setUser(null);
     }
     setIsLoading(false);
-  }, []);
+  }, [refreshUser]);
 
-  // 3. FIX & IMPLEMENT: Real-time Profile State Updater for Navbar Sync
-  const updateProfile = async (userId: string, updates: Partial<User>) => {
-    try {
-      setUser((prevUser) => {
-        if (!prevUser) return null;
-        const updatedUser = { ...prevUser, ...updates };
-        localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
-        return updatedUser;
-      });
-    } catch (error) {
-      console.error("Local context profile update error:", error);
-    }
-  };
+  // 4. Update Profile (Local Sync)
+const updateProfile = async (userId: string, updates: Partial<User>): Promise<void> => {
+  try {
+    setUser((prevUser) => {
+      if (!prevUser) return null;
+      const updatedUser = { ...prevUser, ...updates };
+      localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+      return updatedUser;
+    });
+  } catch (error) {
+    console.error("Local context profile update error:", error);
+    throw error; // Promise error handling ke liye
+  }
+};
 
-  // 4. Auth Functions Pipeline
+  // 5. Auth Functions
   const login = async (credentials: LoginCredentials) => {
     setIsLoading(true);
     try {
-      const response = await authService.login(credentials); 
+      const response = await authService.login(credentials);
       if (response && response.user && response.access_token) {
-        localStorage.setItem('token', response.access_token); 
+        localStorage.setItem('token', response.access_token);
         syncUserState(response.user);
         return response;
       }
     } catch (error: any) {
-      syncUserState(null); 
+      syncUserState(null);
       throw error;
     } finally {
       setIsLoading(false);
@@ -75,9 +90,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { access_token, user: userData } = await authService.register(data);
       localStorage.setItem('token', access_token);
       syncUserState(userData);
-      toast.success('Account ban gaya aur login bhi ho gaya!');
+      toast.success('Account created successfully!');
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Registration fail!');
+      toast.error(error.response?.data?.message || 'Registration failed!');
     } finally {
       setIsLoading(false);
     }
@@ -86,26 +101,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     localStorage.removeItem('token');
     syncUserState(null);
-    toast.success('Allah Hafiz! Logout ho gaya.');
+    toast.success('Logged out successfully.');
   };
 
-  const forgotPassword = async (email: string) => {
-    try {
-      await authService.forgotPassword(email);
-      toast.success('Reset link sent to your email');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Error sending email');
-    }
-  };
 
-  const resetPassword = async (token: string, newPassword: string) => {
-    try {
-      // Backend hook framework setup if needed down the line
-      console.log("Resetting with:", token, newPassword);
-    } catch (error: any) {
-      toast.error('Password reset operational workflow failed');
-    }
-  };
+const forgotPassword = async (email: string): Promise<void> => {
+  try {
+    await authService.forgotPassword(email);
+    toast.success('Reset link sent to your email');
+  } catch (error: any) {
+    toast.error(error.response?.data?.message || 'Error sending email');
+    throw error;
+  }
+};
+
+const resetPassword = async (token: string, newPassword: string): Promise<void> => {
+  try {
+    await authService.resetPassword(token, newPassword);
+    toast.success('Password updated successfully');
+  } catch (error: any) {
+    toast.error('Password reset failed');
+    throw error;
+  }
+};
 
   return (
     <AuthContext.Provider 
@@ -114,9 +132,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login, 
         register, 
         logout, 
+        updateProfile,
+        refreshUser,
         forgotPassword, 
-        resetPassword,  
-        updateProfile,  
+    resetPassword,
         isAuthenticated: !!user, 
         isLoading 
       }}    

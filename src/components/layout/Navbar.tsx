@@ -86,7 +86,7 @@ export const Navbar: React.FC = () => {
     {
       icon: <Bell size={18} />,
       text: 'Notifications',
-      path: user ? '/messages' : '/login', // Fallback to safe zone
+      path: user ? '/notifications' : '/login', // Fallback to safe zone
     },
     {
       icon: <User size={18} />,

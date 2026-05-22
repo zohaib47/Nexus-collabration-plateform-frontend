@@ -6,7 +6,7 @@ import { Card, CardHeader, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { InvestorCard } from '../../components/investor/InvestorCard';
 import { entrepreneurService } from '../../services/entrepreneurService';
-import apiClient from '../../services/api'; // 🔥 Database mein message bhejny ke liye apiClient
+import apiClient from '../../services/api'; 
 import toast from 'react-hot-toast';
 
 export const FindInvestorsPage: React.FC = () => {

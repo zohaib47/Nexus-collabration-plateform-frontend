@@ -1,22 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, MessageCircle, UserPlus, DollarSign, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Card, CardBody } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
 import apiClient from '../../services/api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 
 interface Notification {
   _id: string;
-  type: 'message' | 'connection' | 'investment';
-  sender: {
-    name: string;
-    avatar?: string;
-  };
+  type: 'message' | 'connection' | 'investment' | 'pitch_like';
+  sender: { id: string; name: string; avatar?: string };
+  recipient: string;
   content: string;
   createdAt: string;
+  unread: boolean;
+}
+
+interface GroupedNotification {
+  senderId: string;
+  senderName: string;
+  senderAvatar?: string;
+  type: string;
+  count: number;
+  latestCreatedAt: string;
   unread: boolean;
 }
 
@@ -32,80 +38,94 @@ export const NotificationsPage: React.FC = () => {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      // Backend se notifications fetch karo
+      console.log("Fetching notifications from /notifications...");
+      console.log("DEBUG: Current User Object:", user);
+      console.log("DEBUG: User ID:", user?._id);
+      console.log("DEBUG: User ID (Alternate):", user?.id); 
+      
       const response = await apiClient.get('/notifications');
-      setNotifications(response.data);
-    } catch (error) {
-      console.error("Failed to fetch notifications:", error);
-      toast.error("Could not load notifications");
+      console.log("API Response Data:", response.data);
+
+      if (!user?._id) {
+        console.warn("User ID missing in AuthContext");
+      }
+
+      // Filter check
+      const filtered = response.data.filter((n: Notification) => {
+        const isMatch = n.recipient === user?._id;
+        if (!isMatch) console.log("Filtered out notification for recipient:", n.recipient);
+        return isMatch;
+      });
+
+      console.log("Filtered Notifications (My Data):", filtered);
+      setNotifications(filtered);
+      
+    } catch (error: any) {
+      console.error("CRITICAL ERROR in fetchNotifications:", error.response || error);
+      toast.error("Notifications load nahi ho saki. Console check karein.");
     } finally {
       setLoading(false);
     }
   };
 
-  const getNotificationIcon = (type: string) => {
+  const groupedNotifications: GroupedNotification[] = notifications.reduce((acc: GroupedNotification[], curr) => {
+    // Check if sender object exists
+    if (!curr.sender) {
+        console.warn("Notification without sender found:", curr);
+        return acc;
+    }
+
+    const existing = acc.find(n => n.senderId === curr.sender.id && n.type === curr.type);
+    if (existing) {
+      existing.count += 1;
+      // Compare dates to get the latest
+      if (new Date(curr.createdAt) > new Date(existing.latestCreatedAt)) {
+          existing.latestCreatedAt = curr.createdAt;
+      }
+    } else {
+      acc.push({
+        senderId: curr.sender.id,
+        senderName: curr.sender.name,
+        senderAvatar: curr.sender.avatar,
+        type: curr.type,
+        count: 1,
+        latestCreatedAt: curr.createdAt,
+        unread: curr.unread
+      });
+    }
+    return acc;
+  }, []);
+
+  console.log("Final Grouped Data:", groupedNotifications);
+
+  const getLabelText = (item: GroupedNotification) => {
+    const { count, senderName, type } = item;
+    const suffix = count > 1 ? 's' : '';
     switch (type) {
-      case 'message': return <MessageCircle size={16} className="text-primary-600" />;
-      case 'connection': return <UserPlus size={16} className="text-secondary-600" />;
-      case 'investment': return <DollarSign size={16} className="text-accent-600" />;
-      default: return <Bell size={16} className="text-gray-600" />;
+      case 'message': return `${count} message${suffix} from ${senderName}`;
+      case 'connection': return `${count} connection request${suffix} from ${senderName}`;
+      case 'investment': return `${count} investment interest${suffix} from ${senderName}`;
+      case 'pitch_like': return `${count} like${suffix} on your pitch from ${senderName}`;
+      default: return `${count} notification${suffix} from ${senderName}`;
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <Loader2 className="animate-spin text-primary-600" size={32} />
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center p-10"><Loader2 className="animate-spin" /></div>;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
-          <p className="text-gray-600">
-            {user?.role === 'entrepreneur' 
-              ? "Stay updated with your investment opportunities" 
-              : "Keep track of your startup network activity"}
-          </p>
-        </div>
-        
-        <Button variant="outline" size="sm">Mark all as read</Button>
-      </div>
-      
-      <div className="space-y-4">
-        {notifications.length === 0 ? (
-          <div className="text-center py-10 text-gray-500">No new notifications</div>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">Notifications</h1>
+      <div className="space-y-3">
+        {groupedNotifications.length === 0 ? (
+          <p className="text-center text-gray-400">Koi notifications nahi hain. (Check Console logs)</p>
         ) : (
-          notifications.map(notification => (
-            <Card
-              key={notification._id}
-              className={`transition-colors duration-200 ${notification.unread ? 'bg-primary-50' : ''}`}
-            >
-              <CardBody className="flex items-start p-4">
-                <Avatar
-                  src={notification.sender.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(notification.sender.name)}`}
-                  alt={notification.sender.name}
-                  size="md"
-                  className="flex-shrink-0 mr-4"
-                />
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-gray-900">{notification.sender.name}</span>
-                    {notification.unread && <Badge variant="primary" size="sm" rounded>New</Badge>}
-                  </div>
-                  
-                  <p className="text-gray-600 mt-1 text-sm">
-                    {notification.content}
-                  </p>
-                  
-                  <div className="flex items-center gap-2 mt-2 text-sm text-gray-500">
-                    {getNotificationIcon(notification.type)}
-                    <span>{new Date(notification.createdAt).toLocaleDateString()}</span>
-                  </div>
+          groupedNotifications.map((item, idx) => (
+            <Card key={idx} className="hover:shadow-sm">
+              <CardBody className="flex items-center gap-4 p-4">
+                <Avatar src={item.senderAvatar || `https://ui-avatars.com/api/?name=${item.senderName}`} alt={item.senderName} size="md" />
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">{getLabelText(item)}</p>
+                  <p className="text-xs text-gray-400">Latest: {new Date(item.latestCreatedAt).toLocaleString()}</p>
                 </div>
               </CardBody>
             </Card>

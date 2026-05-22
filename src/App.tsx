@@ -34,6 +34,8 @@ import { DocumentsPage } from "./pages/documents/DocumentsPage";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { HelpPage } from "./pages/help/HelpPage";
 import { DealsPage } from "./pages/deals/DealsPage";
+import { Findstartup } from "./pages/investors/Findstartup";
+import { MeetingsPage } from "./pages/meetings/MeetingsPage";
 
 // Chat Pages
 import { ChatPage } from "./pages/chat/ChatPage";
@@ -75,6 +77,13 @@ function App() {
           </Route>
           <Route path="/find-investors" element={<DashboardLayout />}>
             <Route index element={<FindInvestorsPage />} />
+          </Route>
+          <Route path="/findstartup" element={<DashboardLayout />}>
+            <Route index element={<Findstartup />} />
+          </Route>
+
+          <Route path="/meetings" element={<DashboardLayout />}>
+            <Route index element={<MeetingsPage />} />
           </Route>
 
           <Route path="/messages" element={<DashboardLayout />}>
